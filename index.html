@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySync 업데이트 내역</title>
+<meta name="description" content="MySync 버전별 변경 내역과 설치 파일">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1d21; --text-2: #4c525c; --text-3: #7a808a;
+    --line: #e4e7ec; --accent: #0f6cbd; --accent-bg: #e8f1fb; --latest: #0e7a3c; --latest-bg: #e6f4ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --card: #202226; --text: #eceef1; --text-2: #b9bec7; --text-3: #8a909a;
+      --line: #30333a; --accent: #60a9f0; --accent-bg: #1d2d40; --latest: #6ccb8a; --latest-bg: #1c3326;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.65 "Segoe UI Variable", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+  .logo svg { width: 24px; height: 24px; color: #fff; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  .lead { color: var(--text-2); margin: 4px 0 28px; }
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 28px;
+  }
+  .hero .ver { font-size: 18px; font-weight: 600; }
+  .hero .sub { color: var(--text-3); font-size: 13px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 8px;
+    background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); font-weight: 500; }
+  article {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px;
+    scroll-margin-top: 16px;
+  }
+  article:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .head h2 { font-size: 19px; margin: 0; }
+  .head h2 a { color: inherit; text-decoration: none; }
+  .date { color: var(--text-3); font-size: 13px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--latest-bg); color: var(--latest); }
+  .notes h3 { font-size: 14px; margin: 16px 0 4px; color: var(--text-2); }
+  .notes ul { margin: 4px 0; padding-left: 20px; }
+  .notes li { margin: 3px 0; }
+  .notes p { margin: 6px 0; }
+  .notes code { font-family: Consolas, monospace; font-size: 13px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .dl { margin-top: 12px; font-size: 13px; }
+  .dl a { color: var(--accent); }
+  .status { color: var(--text-3); text-align: center; padding: 40px 0; }
+  footer { color: var(--text-3); font-size: 13px; margin-top: 32px; text-align: center; }
+  footer a { color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-15.5-6.2L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16"/><path d="M21 21v-5h-5"/>
+      </svg>
+    </div>
+    <h1>MySync 업데이트 내역</h1>
+  </header>
+  <p class="lead">내 PC끼리 파일을 직접 동기화하는 Windows 앱입니다. 설치된 앱은 새 버전이 나오면 알림을 띄웁니다.</p>
+
+  <div id="hero"></div>
+  <div id="list"><div class="status">불러오는 중…</div></div>
+
+  <footer>
+    <a href="https://github.com/SEONGWB/mysync-releases/releases">GitHub에서 모든 릴리스 보기</a>
+  </footer>
+</div>
+
+<script>
+  const REPO = "SEONGWB/mysync-releases";
+
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+  // 릴리스 노트(간단한 마크다운): ### 제목, - 목록, 문단
+  function renderNotes(md) {
+    const out = [];
+    let list = false;
+    for (const raw of (md || "").replace(/\r/g, "").split("\n")) {
+      const line = raw.trim();
+      const item = line.match(/^[-*]\s+(.*)$/);
+      if (item) {
+        if (!list) { out.push("<ul>"); list = true; }
+        out.push(`<li>${inline(item[1])}</li>`);
+        continue;
+      }
+      if (list) { out.push("</ul>"); list = false; }
+      if (!line) continue;
+      const h = line.match(/^#{1,6}\s+(.*)$/);
+      out.push(h ? `<h3>${inline(h[1])}</h3>` : `<p>${inline(line)}</p>`);
+    }
+    if (list) out.push("</ul>");
+    return out.join("");
+  }
+
+  const fmtDate = (iso) => new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const installer = (r) => (r.assets || []).find((a) => /setup\.exe$/i.test(a.name));
+
+  async function load() {
+    const list = document.getElementById("list");
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const releases = (await res.json()).filter((r) => !r.draft && !r.prerelease);
+      if (releases.length === 0) { list.innerHTML = '<div class="status">아직 릴리스가 없습니다.</div>'; return; }
+
+      const latest = releases[0];
+      const exe = installer(latest);
+      document.getElementById("hero").innerHTML = `
+        <div class="hero">
+          <div>
+            <div class="ver">최신 버전 ${esc(latest.tag_name)}</div>
+            <div class="sub">${fmtDate(latest.published_at)} · Windows 10/11 (64비트)</div>
+          </div>
+          ${exe ? `<a class="btn" href="${esc(exe.browser_download_url)}">설치 파일 받기</a>` : ""}
+        </div>`;
+
+      list.innerHTML = releases.map((r, i) => {
+        const id = esc(r.tag_name);
+        const file = installer(r);
+        return `
+          <article id="${id}">
+            <div class="head">
+              <h2><a href="#${id}">${id}</a></h2>
+              ${i === 0 ? '<span class="tag">최신</span>' : ""}
+              <span class="date">${fmtDate(r.published_at)}</span>
+            </div>
+            <div class="notes">${renderNotes(r.body)}</div>
+            ${file ? `<div class="dl"><a href="${esc(file.browser_download_url)}">${esc(file.name)}</a> · ${(file.size / 1048576).toFixed(1)} MB</div>` : ""}
+          </article>`;
+      }).join("");
+
+      // 앱의 "자세히 보기"는 #v0.3.0 처럼 해당 버전으로 연다
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    } catch (e) {
+      list.innerHTML = `<div class="status">내역을 불러오지 못했습니다 (${esc(String(e.message || e))}). <a href="https://github.com/${REPO}/releases">GitHub에서 보기</a></div>`;
+    }
+  }
+  load();
+</script>
+</body>
+</html>
